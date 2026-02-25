@@ -1,0 +1,263 @@
+/* ── Theme variables (written by wizard Customize step) ────── */
+:root {
+    --pcf-accent: #0078d4;
+    --pcf-accent-dark1: #106ebe;
+    --pcf-accent-dark2: #005a9e;
+    --pcf-radius: 2px;
+}
+
+/* ── Chat root ──────────────────────────────────────────────── */
+.copilot-chat {
+    display: flex;
+    flex-direction: column;
+    height: 480px;
+    max-width: 680px;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 14px;
+    color: #323130;
+    border: 1px solid #edebe9;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+/* ── Scrollable message thread ──────────────────────────────── */
+.copilot-thread {
+    flex: 1 1 0;
+    overflow-y: auto;
+    padding: 16px 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+}
+
+/* ── Message row ────────────────────────────────────────────── */
+.copilot-msg {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+/* Agent messages: avatar left, content right */
+.copilot-msg--agent {
+    flex-direction: row;
+}
+
+/* User messages: bubble right-aligned */
+.copilot-msg--user {
+    flex-direction: row-reverse;
+}
+
+/* ── Agent avatar ───────────────────────────────────────────── */
+.copilot-avatar {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--pcf-accent);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+    margin-top: 2px;
+}
+
+/* ── Content wrapper (holds bubble + chips) ─────────────────── */
+.copilot-msg-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 78%;
+}
+
+/* ── Chat bubbles ───────────────────────────────────────────── */
+.copilot-bubble {
+    padding: 10px 14px;
+    border-radius: 12px 12px 12px 2px;
+    background: #f3f2f1;
+    color: #323130;
+    font-size: 14px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-width: 100%;
+}
+
+/* User bubble — accent bg, right-rounded */
+.copilot-bubble--user {
+    background: var(--pcf-accent);
+    color: #ffffff;
+    border-radius: 12px 12px 2px 12px;
+    align-self: flex-end;
+}
+
+/* Error bubble */
+.copilot-bubble--error {
+    background: #fde7e9;
+    color: #a80000;
+}
+
+/* ── Typing indicator ───────────────────────────────────────── */
+.copilot-bubble--typing {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 16px;
+    min-width: 52px;
+}
+
+.copilot-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #a19f9d;
+    animation: copilot-bounce 1.2s ease-in-out infinite;
+    flex-shrink: 0;
+}
+.copilot-dot:nth-child(2) { animation-delay: 0.2s; }
+.copilot-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes copilot-bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30%           { transform: translateY(-5px); }
+}
+
+/* ── Quick-reply chips ──────────────────────────────────────── */
+.copilot-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.copilot-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    background: #ffffff;
+    color: var(--pcf-accent);
+    border: 1px solid var(--pcf-accent);
+    border-radius: 16px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+    white-space: nowrap;
+}
+.copilot-chip:hover:not(:disabled)  { background: #deecf9; }
+.copilot-chip:active:not(:disabled) { background: #c7e0f4; }
+.copilot-chip:disabled              { color: #c8c6c4; border-color: #c8c6c4; cursor: not-allowed; }
+
+/* ── Adaptive cards ─────────────────────────────────────────── */
+.copilot-card {
+    border: 1px solid #edebe9;
+    border-radius: 6px;
+    padding: 12px 14px;
+    background: #faf9f8;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.copilot-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #323130;
+}
+
+.copilot-card-body {
+    font-size: 13px;
+    color: #605e5c;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.copilot-card-fact-row {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.8;
+}
+.copilot-card-fact-title { font-weight: 600; color: #323130; min-width: 100px; }
+.copilot-card-fact-value { color: #605e5c; }
+
+.copilot-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.copilot-card-action-btn {
+    padding: 4px 10px;
+    background: var(--pcf-accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--pcf-radius);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+.copilot-card-action-btn:hover { background: var(--pcf-accent-dark1); }
+.copilot-card-action-btn.secondary {
+    background: #fff;
+    color: var(--pcf-accent);
+    border: 1px solid var(--pcf-accent);
+}
+.copilot-card-action-btn.secondary:hover { background: #deecf9; }
+
+/* ── Input row ──────────────────────────────────────────────── */
+.copilot-input-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 10px;
+    border-top: 1px solid #edebe9;
+    background: #faf9f8;
+}
+
+.copilot-input {
+    flex: 1;
+    resize: none;
+    border: 1px solid #c8c6c4;
+    border-radius: 18px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #323130;
+    background: #ffffff;
+    outline: none;
+    overflow-y: hidden;
+    min-height: 36px;
+    max-height: 120px;
+    transition: border-color 0.15s;
+}
+.copilot-input:focus { border-color: var(--pcf-accent); }
+.copilot-input::placeholder { color: #a19f9d; }
+.copilot-input:disabled { background: #f3f2f1; color: #a19f9d; cursor: not-allowed; }
+
+/* ── Send button ────────────────────────────────────────────── */
+.copilot-send-btn {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: var(--pcf-accent);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.1s;
+    padding: 0;
+}
+.copilot-send-btn:hover:not(:disabled)  { background: var(--pcf-accent-dark1); }
+.copilot-send-btn:active:not(:disabled) { background: var(--pcf-accent-dark2); }
+.copilot-send-btn:disabled { background: #c8c6c4; cursor: not-allowed; }
