@@ -58,9 +58,22 @@ function openExistingFolder() {
     vscode.postMessage({ command: 'openExistingFolder' });
 }
 
+function openExistingClone(folder) {
+    vscode.postMessage({ command: 'openExistingClone', folder });
+}
+
+function browseSolutionZip() {
+    vscode.postMessage({ command: 'browseSolutionZip' });
+}
+
 // ── Theme customization ──────────────────────────────────────
 function extractWebColors() {
-    const url = document.getElementById('brandUrl').value.trim();
+    const input = document.getElementById('brandUrl');
+    let url = input.value.trim();
+    if (url && !/^https?:\/\//i.test(url)) {
+        url = 'https://' + url;
+        input.value = url;
+    }
     if (!url) return;
     const btn    = document.getElementById('btn-extract');
     const status = document.getElementById('extract-status');
@@ -91,6 +104,38 @@ function updatePreview() {
     if (!p) return;
     p.style.setProperty('--prev-accent', themeAccent);
     p.style.setProperty('--prev-radius', themeRadius);
+}
+
+function getFallbackColorsForUrl(url) {
+    try {
+        const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+        if (host.includes('microsoft.com')) return ['#0078D4', '#50E6FF', '#5C2D91', '#107C10', '#FFB900', '#D83B01'];
+        if (host.includes('github.com')) return ['#24292F', '#2DA44E', '#0969DA', '#8250DF', '#1F2328', '#57606A'];
+        if (host.includes('google.com')) return ['#4285F4', '#EA4335', '#FBBC05', '#34A853', '#1A73E8', '#5F6368'];
+        if (host.includes('amazon.com')) return ['#232F3E', '#FF9900', '#146EB4', '#37475A', '#F3A847', '#111111'];
+
+        return ['#0078D4', '#5C2D91', '#107C10', '#CA5010', '#038387', '#4F52B2'];
+    } catch {
+        return ['#0078D4', '#5C2D91', '#107C10', '#CA5010', '#038387', '#4F52B2'];
+    }
+}
+
+function renderColorSwatches(colors) {
+    const grid = document.getElementById('swatch-grid');
+    grid.innerHTML = '';
+    colors.forEach((color, i) => {
+        const sw = document.createElement('button');
+        sw.className = 'swatch';
+        sw.dataset.color = color;
+        sw.dataset.name = 'Brand ' + (i + 1);
+        sw.style.background = color;
+        sw.title = color;
+        sw.onclick = function() { pickSwatch(this); };
+        grid.appendChild(sw);
+    });
+    if (colors.length > 0) {
+        pickSwatch(grid.querySelector('.swatch'));
+    }
 }
 
 function applyTheme() {
@@ -197,23 +242,74 @@ function runImport() {
     vscode.postMessage({ command: 'importSolution' });
 }
 
+function runFullSetup() {
+    const url = document.getElementById('envUrl').value.trim();
+    const solutionZip = document.getElementById('solutionZipPath').value.trim();
+    if (!url) {
+        showResult('deploy', false, 'Enter your environment URL in Step 5 before running full install.');
+        return;
+    }
+    if (!solutionZip) {
+        showResult('deploy', false, 'Choose a managed solution ZIP first.');
+        return;
+    }
+    clearLog('deploy');
+    setRunning('btn-full-install', true);
+    vscode.postMessage({ command: 'runFullSetup', url, solutionZip });
+}
+
+function runVerifyRegistration() {
+    clearLog('deploy');
+    setRunning('btn-verify-reg', true);
+    vscode.postMessage({ command: 'verifyRegistration' });
+}
+
+function runAutoFixRegistration() {
+    clearLog('deploy');
+    setRunning('btn-autofix-reg', true);
+    vscode.postMessage({ command: 'autoFixRegistration' });
+}
+
+function runOneClickInstall() {
+    clearLog('deploy');
+    setRunning('btn-oneclick-install', true);
+    vscode.postMessage({ command: 'oneClickInstall' });
+}
+
 function generateConfig() {
     const agentKey    = document.getElementById('agentKey').value.trim();
     const displayName = document.getElementById('displayName').value.trim();
     const scenario    = document.getElementById('scenario').value.trim();
     const invokeApi   = document.getElementById('invokeApiName').value.trim();
     const actionApi   = document.getElementById('actionApiName').value.trim();
+    const runtimeUrl  = document.getElementById('runtimeUrl').value.trim();
+    const allowedColumns = document.getElementById('allowedColumns').value.trim();
     if (!agentKey || !displayName || !scenario) {
         alert('Agent Key, Display Name and Scenario are required.');
         return;
     }
-    vscode.postMessage({ command: 'generateConfig', config: { agentKey, displayName, scenario, invokeApiName: invokeApi, actionApiName: actionApi } });
+    if (!runtimeUrl) {
+        alert('Copilot Runtime URL is required. Paste the Copilot Studio channel connection string.');
+        return;
+    }
+    vscode.postMessage({
+        command: 'generateConfig',
+        config: {
+            agentKey,
+            displayName,
+            scenario,
+            invokeApiName: invokeApi,
+            actionApiName: actionApi,
+            runtimeUrl,
+            allowedColumns
+        }
+    });
 }
 
-function copyConfig() {
-    const text = document.getElementById('config-json').value;
+function copyText(textareaId, confirmId) {
+    const text = document.getElementById(textareaId).value;
     navigator.clipboard.writeText(text).then(() => {
-        const el = document.getElementById('copy-ok');
+        const el = document.getElementById(confirmId);
         el.classList.remove('hidden');
         setTimeout(() => el.classList.add('hidden'), 2000);
     });
@@ -235,6 +331,29 @@ window.addEventListener('message', ({ data: msg }) => {
             document.getElementById('cloneFolder').value = msg.folder;
             break;
 
+        case 'solutionZipChosen':
+            document.getElementById('solutionZipPath').value = msg.path;
+            break;
+
+        case 'cloneFolderExists': {
+            setRunning('btn-clone', false);
+            const r = getResult('getfiles');
+            if (r) {
+                r.className = 'result-box failure';
+                r.innerHTML =
+                    '<span class="icon">&#9888;</span>' +
+                    '<span><strong>Folder already exists:</strong> ' + msg.folder + '<br>' +
+                    'The <code>Copilot-PCF</code> folder is already there. ' +
+                    'Open it, or choose a different parent folder above.' +
+                    '</span>' +
+                    '<button class="btn-ghost" style="margin-top:10px" ' +
+                    'onclick="openExistingClone(\'' + msg.folder.replace(/\\/g, '\\\\') + '\')">' +
+                    '&#128194; Open Existing Folder</button>';
+                r.classList.remove('hidden');
+            }
+            break;
+        }
+
         case 'done':
             setRunning('btn-clone', false);
             setRunning('btn-prereqs', false);
@@ -244,6 +363,10 @@ window.addEventListener('message', ({ data: msg }) => {
             setRunning('btn-connect', false);
             setRunning('btn-push', false);
             setRunning('btn-import', false);
+            setRunning('btn-full-install', false);
+            setRunning('btn-verify-reg', false);
+            setRunning('btn-autofix-reg', false);
+            setRunning('btn-oneclick-install', false);
             showResult(msg.step, true, msg.msg);
             if (msg.step === 'getfiles')     { showNext('next-getfiles');  setTimeout(() => goTo(1), 1600); }
             if (msg.step === 'prereqs')      { showNext('next-prereqs');   setTimeout(() => goTo(3), 1400); }
@@ -263,12 +386,18 @@ window.addEventListener('message', ({ data: msg }) => {
             setRunning('btn-connect', false);
             setRunning('btn-push', false);
             setRunning('btn-import', false);
+            setRunning('btn-full-install', false);
+            setRunning('btn-verify-reg', false);
+            setRunning('btn-autofix-reg', false);
+            setRunning('btn-oneclick-install', false);
             showResult(msg.step, false, msg.msg);
             break;
 
         case 'configResult': {
             const ta = document.getElementById('config-json');
-            ta.value = msg.json;
+            ta.value = msg.agentConfigJson || msg.json || '';
+            const unsecureTa = document.getElementById('plugin-unsecure-json');
+            if (unsecureTa) { unsecureTa.value = msg.pluginUnsecureJson || ''; }
             document.getElementById('config-result').classList.remove('hidden');
             if (msg.saved) {
                 const el = document.getElementById('save-ok');
@@ -282,7 +411,29 @@ window.addEventListener('message', ({ data: msg }) => {
 
         case 'navigateTo':
             if (msg.step === 'config') goTo(7);
+            else if (typeof msg.step === 'number') goTo(msg.step);
             break;
+
+        case 'oneClickSummary': {
+            const panel = document.getElementById('oneclick-summary');
+            const badge = document.getElementById('oneclick-badge');
+            const detail = document.getElementById('oneclick-detail');
+            const checks = document.getElementById('oneclick-checks');
+            if (panel && badge && detail && checks) {
+                panel.classList.remove('hidden');
+                badge.className = 'result-box ' + (msg.success ? 'success' : 'failure');
+                badge.innerHTML = (msg.success ? '✅ Installation Summary: Passed' : '❌ Installation Summary: Needs Attention');
+                detail.textContent = msg.detail || '';
+                checks.innerHTML = '';
+                (msg.checks || []).forEach(c => {
+                    const li = document.createElement('li');
+                    li.textContent = (c.ok ? '✅ ' : '❌ ') + c.label;
+                    checks.appendChild(li);
+                });
+            }
+            setTimeout(() => goTo(8), 300);
+            break;
+        }
 
         case 'webColors': {
             const btn    = document.getElementById('btn-extract');
@@ -290,26 +441,27 @@ window.addEventListener('message', ({ data: msg }) => {
             btn.disabled = false;
             btn.innerHTML = btn.dataset.orig || '&#127756; Extract Colors';
             if (msg.error) {
-                status.className = 'extract-status is-error';
-                status.textContent = '\u26a0 ' + msg.error;
+                const currentUrl = document.getElementById('brandUrl').value.trim();
+                const fallbackColors = getFallbackColorsForUrl(currentUrl);
+                if (fallbackColors.length > 0) {
+                    renderColorSwatches(fallbackColors);
+                    status.className = 'extract-status is-warn';
+                    status.textContent = '\u26a0 Site blocked extraction (' + msg.error + '). Applied fallback brand palette.';
+                } else {
+                    status.className = 'extract-status is-error';
+                    status.textContent = '\u26a0 ' + msg.error;
+                }
             } else {
                 const colors = msg.colors || [];
-                const grid = document.getElementById('swatch-grid');
-                grid.innerHTML = '';
-                colors.forEach((color, i) => {
-                    const sw = document.createElement('button');
-                    sw.className = 'swatch';
-                    sw.dataset.color = color;
-                    sw.dataset.name = 'Brand ' + (i + 1);
-                    sw.style.background = color;
-                    sw.title = color;
-                    sw.onclick = function() { pickSwatch(this); };
-                    grid.appendChild(sw);
-                });
+                renderColorSwatches(colors);
                 if (colors.length > 0) {
-                    pickSwatch(grid.querySelector('.swatch'));
-                    status.className = 'extract-status is-ok';
-                    status.textContent = '\u2713 ' + colors.length + ' colors found — select one above.';
+                    if (msg.warning) {
+                        status.className = 'extract-status is-warn';
+                        status.textContent = '\u26a0 ' + msg.warning;
+                    } else {
+                        status.className = 'extract-status is-ok';
+                        status.textContent = '\u2713 ' + colors.length + ' colors found — select one above.';
+                    }
                 } else {
                     status.className = 'extract-status is-error';
                     status.textContent = '\u26a0 No distinct brand colors found. Try a different page.';
@@ -320,6 +472,7 @@ window.addEventListener('message', ({ data: msg }) => {
     }
 });
 
-//  Restore state
+//  Restore state — prefer saved step, then initial step injected by extension, then 0
 const saved = vscode.getState();
-goTo(saved?.step ?? 0);
+goTo(saved?.step ?? window.__initialStep ?? 0);
+updatePreview();

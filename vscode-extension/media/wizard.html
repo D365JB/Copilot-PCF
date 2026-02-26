@@ -137,6 +137,7 @@
     <section class="step" id="step-3">
       <h1>Build the Project</h1>
       <p>Build both components. Each takes about 30 seconds. We'll run them one after the other automatically.</p>
+      <p class="field-hint">This step compiles locally. It does not install the plugin in Dataverse yet.</p>
       <div class="action-card" id="build-pcf-card">
         <div class="action-card-body">
           <span class="action-icon"></span>
@@ -265,6 +266,13 @@
     <section class="step" id="step-5">
       <h1>Connect to Dynamics 365</h1>
       <p>Enter your Dynamics 365 URL and click Connect. A browser window will open  just sign in with your usual D365 account.</p>
+      <div class="form-field top-gap checklist-box">
+        <label>Copy Checklist (Recommended)</label>
+        <div class="field-hint">Tick items as you collect them so setup is repeatable for every org.</div>
+        <div class="check-item"><input id="chk-env" type="checkbox" /><label for="chk-env" class="check-label">Environment URL from Power Platform Admin Center (used in Step 5 Connect)</label></div>
+        <div class="check-item"><input id="chk-conn" type="checkbox" /><label for="chk-conn" class="check-label">Copilot Studio Connection string from Channels → Web app → Microsoft 365 Agents SDK (goes to plugin <code>CopilotRuntimeUrl</code>)</label></div>
+        <div class="check-item"><input id="chk-agent" type="checkbox" /><label for="chk-agent" class="check-label">AgentConfigJson values ready: <code>agentKey</code>, <code>displayName</code>, <code>scenario</code> (used in Step 7)</label></div>
+      </div>
       <div class="form-field top-gap">
         <label for="envUrl">Your Environment URL</label>
         <input id="envUrl" class="text-input" type="url" placeholder="https://yourorg.crm.dynamics.com" />
@@ -291,7 +299,17 @@
     <!--  Step 6: Deploy  -->
     <section class="step" id="step-6">
       <h1>Deploy to Dynamics 365</h1>
-      <p>Choose one option  most teams use <strong>Option A</strong> for the first install.</p>
+      <p>Choose one option: <strong>Option A</strong> pushes PCF only; <strong>Option B</strong> imports full solution (PCF + plugin + Custom APIs).</p>
+      <div class="action-card top-gap">
+        <div class="action-card-body">
+          <span class="action-icon"></span>
+          <div>
+            <strong>One-Click Install + Verify</strong>
+            <p>Runs build, imports/fixes required solution components, and verifies InvokeAgent setup automatically.</p>
+          </div>
+        </div>
+        <button class="btn-run" id="btn-oneclick-install" onclick="runOneClickInstall()">Run One-Click</button>
+      </div>
       <div class="option-tabs">
         <button class="option-tab active" onclick="switchDeploy(this,'push')">A  Quick Push</button>
         <button class="option-tab" onclick="switchDeploy(this,'solution')">B  Import Solution ZIP</button>
@@ -303,7 +321,7 @@
             <span class="action-icon"></span>
             <div>
               <strong>Push PCF Control</strong>
-              <p>Deploys the PCF control to D365. Best for initial testing.</p>
+              <p>Deploys the PCF control only (no plugin assembly / Custom APIs). After deploy, add/select a Single line of text field in form designer and assign Copilot Agent Control as its component.</p>
             </div>
           </div>
           <button class="btn-run" id="btn-push" onclick="runPush()">Deploy Now</button>
@@ -311,6 +329,26 @@
       </div>
 
       <div id="deploy-solution" class="deploy-panel hidden">
+        <div class="form-field top-gap">
+          <label for="solutionZipPath">Managed Solution ZIP</label>
+          <div class="folder-row">
+            <input id="solutionZipPath" class="text-input" readonly placeholder="Choose a managed solution ZIP that contains PCF + plugin + Custom APIs" />
+            <button class="btn-ghost btn-browse" onclick="browseSolutionZip()">Browse</button>
+          </div>
+          <div class="field-hint">Use the solution package that includes plugin assembly, Custom APIs, and PCF. This is the recommended first-time org install path.</div>
+        </div>
+
+        <div class="action-card top-gap">
+          <div class="action-card-body">
+            <span class="action-icon"></span>
+            <div>
+              <strong>Run Full Install (Build + Import)</strong>
+              <p>Runs the repository setup script in auto mode: prerequisites, build, and solution import to your connected environment.</p>
+            </div>
+          </div>
+          <button class="btn-run" id="btn-full-install" onclick="runFullSetup()">Run Full Install</button>
+        </div>
+
         <div class="action-card">
           <div class="action-card-body">
             <span class="action-icon"></span>
@@ -325,6 +363,26 @@
 
       <div class="log-box hidden" id="log-deploy"></div>
       <div class="result-box hidden" id="result-deploy"></div>
+      <div class="action-card top-gap" id="verify-reg-card">
+        <div class="action-card-body">
+          <span class="action-icon"></span>
+          <div>
+            <strong>Verify InvokeAgent Setup</strong>
+            <p>Checks Dataverse for <code>new_InvokeAgent</code>, <code>new_RunAgentAction</code>, and their plugin steps.</p>
+          </div>
+        </div>
+        <button class="btn-run" id="btn-verify-reg" onclick="runVerifyRegistration()">Run Verify</button>
+      </div>
+      <div class="action-card top-gap" id="autofix-reg-card">
+        <div class="action-card-body">
+          <span class="action-icon"></span>
+          <div>
+            <strong>Auto-Fix InvokeAgent Setup</strong>
+            <p>If verification fails, automatically imports a managed solution (local or downloaded from latest release) and re-checks registration.</p>
+          </div>
+        </div>
+        <button class="btn-run" id="btn-autofix-reg" onclick="runAutoFixRegistration()">Auto-Fix</button>
+      </div>
       <div class="btn-row top-gap">
         <button class="btn-ghost" onclick="goTo(5)">&lsaquo; Back</button>
         <button class="btn-primary hidden" id="next-deploy" onclick="goTo(7)">Next &rsaquo;</button>
@@ -334,29 +392,66 @@
     <!--  Step 7: Configure Agent  -->
     <section class="step" id="step-7">
       <h1>Configure Your Agent</h1>
-      <p>Fill in the details for your Copilot Studio agent. We'll generate the <code>AgentConfigJson</code> value you paste into the form property.</p>
+      <p>Fill in Copilot Studio agent details. We'll generate <code>AgentConfigJson</code> and unsecure plugin config with no Azure credential requirements.</p>
+      <div class="form-field top-gap">
+        <label>Where to get Copilot Studio values</label>
+        <div class="field-hint">
+          <strong>Channel value:</strong> In Copilot Studio open your agent → <em>Channels</em> → <em>Web app</em> → <em>Microsoft 365 Agents SDK</em> and copy the <strong>Connection string</strong>.
+          This value is used in Dataverse plugin unsecure config as <code>CopilotRuntimeUrl</code> (not in AgentConfigJson).
+        </div>
+        <div class="field-hint">
+          <strong>No-auth mode:</strong> This setup does not require Tenant ID, Client ID, or Client Secret.
+        </div>
+        <div class="field-hint">
+          <strong>AgentConfigJson values:</strong> Enter <code>agentKey</code> (your own routing alias), <code>displayName</code> (UI label), and <code>scenario</code> (topic/context label used by your broker).
+        </div>
+        <div class="field-hint">
+          Tip: The architecture reference for this pattern is
+          <a href="#" onclick="openUrl('https://learn.microsoft.com/en-us/power-platform/architecture/reference-architectures/contextual-ai-model-driven-app'); return false;">Use Copilot Studio agents in model-driven apps</a>.
+        </div>
+      </div>
+      <div class="form-field top-gap checklist-box">
+        <label>Copilot Studio readiness</label>
+        <div class="field-hint">Verify these before clicking Generate:</div>
+        <div class="check-item"><input id="chk-agent-published" type="checkbox" /><label for="chk-agent-published" class="check-label">Agent is published and responds in Copilot Studio Test pane</label></div>
+        <div class="check-item"><input id="chk-web-channel" type="checkbox" /><label for="chk-web-channel" class="check-label">Web app channel is enabled for the agent</label></div>
+        <div class="check-item"><input id="chk-conn-string" type="checkbox" /><label for="chk-conn-string" class="check-label">Connection string from Microsoft 365 Agents SDK is copied</label></div>
+      </div>
       <div class="field-grid top-gap">
         <div class="form-field">
           <label for="agentKey">Agent Key <span class="req">*</span></label>
           <input id="agentKey" class="text-input" placeholder="e.g. sales-coach-v1" />
-          <div class="field-hint">Short identifier  lowercase, no spaces.</div>
+          <div class="field-hint">A name <strong>you choose</strong> — lowercase, no spaces. Your backend runtime uses it to route to the correct Copilot Studio agent. It doesn’t come from the Copilot Studio UI.</div>
         </div>
         <div class="form-field">
           <label for="displayName">Display Name <span class="req">*</span></label>
           <input id="displayName" class="text-input" placeholder="e.g. Sales Coach" />
+          <div class="field-hint">Friendly label shown on the AI button in the D365 form.</div>
         </div>
         <div class="form-field">
           <label for="scenario">Scenario <span class="req">*</span></label>
           <input id="scenario" class="text-input" placeholder="e.g. OpportunityFormAssist" />
-          <div class="field-hint">Tells the agent which form it is on.</div>
+          <div class="field-hint">Tells the plugin which form context to pass to the agent, e.g. <code>OpportunityFormAssist</code>.</div>
         </div>
         <div class="form-field">
           <label for="invokeApiName">Invoke API Name</label>
           <input id="invokeApiName" class="text-input" value="new_InvokeAgent" />
+          <div class="field-hint">Custom API logical name in Dataverse registered for the <em>InvokeAgent</em> plugin. Default: <code>new_InvokeAgent</code>.</div>
         </div>
         <div class="form-field">
           <label for="actionApiName">Action API Name</label>
           <input id="actionApiName" class="text-input" value="new_RunAgentAction" />
+          <div class="field-hint">Custom API logical name for the <em>RunAgentAction</em> plugin. Default: <code>new_RunAgentAction</code>.</div>
+        </div>
+        <div class="form-field">
+          <label for="runtimeUrl">Copilot Runtime URL <span class="req">*</span></label>
+          <input id="runtimeUrl" class="text-input" placeholder="https://...environment.api.powerplatform.com" />
+          <div class="field-hint">Paste the <strong>Connection string</strong> from Copilot Studio Channels → Web app → Microsoft 365 Agents SDK. This maps to plugin setting <code>CopilotRuntimeUrl</code>.</div>
+        </div>
+        <div class="form-field">
+          <label for="allowedColumns">Allowed Update Columns</label>
+          <input id="allowedColumns" class="text-input" value="description,new_nextstep,new_priority" />
+          <div class="field-hint">Comma-separated allowlist for <code>updateField</code> action; maps to plugin unsecure setting <code>AllowedUpdateColumns</code>.</div>
         </div>
       </div>
       <div class="action-card top-gap">
@@ -370,13 +465,22 @@
         <button class="btn-run" onclick="generateConfig()">Generate</button>
       </div>
       <div id="config-result" class="config-result hidden">
-        <div class="config-label">Paste this into the <strong>AgentConfigJson</strong> property in the D365 form designer:</div>
+        <div class="config-label">1) Paste this into the <strong>AgentConfigJson</strong> property in the D365 form designer:</div>
         <textarea id="config-json" class="code-area" readonly></textarea>
         <div class="copy-row">
-          <button class="btn-ghost" onclick="copyConfig()"> Copy to Clipboard</button>
-          <span class="save-confirm hidden" id="copy-ok">Copied! </span>
-          <span class="save-confirm hidden" id="save-ok">Saved to agent-config.generated.json </span>
+          <button class="btn-ghost" onclick="copyText('config-json','copy-agent-ok')">Copy AgentConfigJson</button>
+          <span class="save-confirm hidden" id="copy-agent-ok">Copied! </span>
+          <span class="save-confirm hidden" id="save-ok">Saved JSON files to DataverseAgentBroker/config </span>
         </div>
+
+        <div class="config-label top-gap">2) Paste this into <strong>Plugin Step Unsecure Configuration</strong> (InvokeAgent step):</div>
+        <textarea id="plugin-unsecure-json" class="code-area" readonly></textarea>
+        <div class="copy-row">
+          <button class="btn-ghost" onclick="copyText('plugin-unsecure-json','copy-unsecure-ok')">Copy Unsecure Config</button>
+          <span class="save-confirm hidden" id="copy-unsecure-ok">Copied! </span>
+        </div>
+
+        <div class="field-hint top-gap">Secure plugin configuration is optional and can be left empty for this no-auth setup.</div>
       </div>
       <div class="btn-row top-gap">
         <button class="btn-ghost" onclick="goTo(6)">&lsaquo; Back</button>
@@ -388,10 +492,15 @@
     <section class="step" id="step-8">
       <h1>You're All Set! </h1>
       <p class="lead">The control is deployed. Here's how to wire it to a form:</p>
+      <div id="oneclick-summary" class="config-result hidden top-gap">
+        <div id="oneclick-badge" class="result-box success">✅ Installation Summary: Passed</div>
+        <div id="oneclick-detail" class="config-label top-gap">Everything completed successfully.</div>
+        <ul id="oneclick-checks" class="done-list"></ul>
+      </div>
       <ol class="done-list">
         <li><strong>Open the D365 form designer</strong> for your target entity (e.g. Opportunity).</li>
         <li><strong>Add a single-line text field</strong> to the form.</li>
-        <li><strong>Switch the control</strong> for that field to <em>Copilot Agent Control</em>.</li>
+        <li><strong>Select that text field</strong> and switch its field component to <em>Copilot Agent Control</em>.</li>
         <li><strong>Set AgentConfigJson</strong> to the JSON you generated in the previous step.</li>
         <li><strong>Save &amp; Publish</strong> the form. The AI button appears immediately.</li>
       </ol>
@@ -407,6 +516,7 @@
   <div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
 
 </div>
+<script nonce="{{NONCE}}">window.__initialStep = {{INITIAL_STEP}};</script>
 <script nonce="{{NONCE}}" src="{{JS_URI}}"></script>
 </body>
 </html>

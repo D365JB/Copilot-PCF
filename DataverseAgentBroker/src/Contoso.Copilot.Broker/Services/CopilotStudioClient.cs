@@ -38,7 +38,10 @@ namespace Contoso.Copilot.Broker.Services
 
             using (var http = new HttpClient())
             {
-                http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                if (!string.IsNullOrWhiteSpace(token))
+                {
+                    http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                }
 
                 var json = JsonSerializer.Serialize(payload);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
@@ -56,6 +59,11 @@ namespace Contoso.Copilot.Broker.Services
 
         private string AcquireToken()
         {
+            if (!_settings.UseClientCredentialAuth)
+            {
+                return null;
+            }
+
             var tokenUrl = $"https://login.microsoftonline.com/{_settings.TenantId}/oauth2/v2.0/token";
             using (var http = new HttpClient())
             {

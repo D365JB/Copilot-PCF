@@ -14,7 +14,10 @@
   "homepage": "https://github.com/D365JB/Copilot-PCF#readme",
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Other"],
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:copilotPCF.openWizard"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [

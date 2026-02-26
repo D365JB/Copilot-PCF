@@ -13,6 +13,11 @@ namespace Contoso.Copilot.Broker.Configuration
         public string ClientSecret { get; set; }
         public HashSet<string> AllowedUpdateColumns { get; set; }
 
+        public bool UseClientCredentialAuth =>
+            !string.IsNullOrWhiteSpace(TenantId) &&
+            !string.IsNullOrWhiteSpace(ClientId) &&
+            !string.IsNullOrWhiteSpace(ClientSecret);
+
         public static PluginSettings From(string unsecure, string secure)
         {
             var settings = new PluginSettings
@@ -40,14 +45,19 @@ namespace Contoso.Copilot.Broker.Configuration
                 throw new InvalidOperationException("Plugin setting CopilotRuntimeUrl is required.");
             }
 
-            if (string.IsNullOrWhiteSpace(CopilotScope))
+            var hasAnyAuthSetting =
+                !string.IsNullOrWhiteSpace(TenantId) ||
+                !string.IsNullOrWhiteSpace(ClientId) ||
+                !string.IsNullOrWhiteSpace(ClientSecret);
+
+            if (hasAnyAuthSetting && !UseClientCredentialAuth)
             {
-                throw new InvalidOperationException("Plugin setting CopilotScope is required.");
+                throw new InvalidOperationException("If using secure auth, provide all of TenantId, ClientId, and ClientSecret.");
             }
 
-            if (string.IsNullOrWhiteSpace(TenantId) || string.IsNullOrWhiteSpace(ClientId) || string.IsNullOrWhiteSpace(ClientSecret))
+            if (UseClientCredentialAuth && string.IsNullOrWhiteSpace(CopilotScope))
             {
-                throw new InvalidOperationException("Secure settings TenantId/ClientId/ClientSecret are required.");
+                throw new InvalidOperationException("Plugin setting CopilotScope is required when secure auth is enabled.");
             }
         }
 

@@ -18,6 +18,17 @@
     </div>
   </header>
 
+  <section class="release-strip">
+    <div class="release-title">Version alignment</div>
+    <div class="release-chips">
+      <span class="release-chip">VSIX: <strong>1.3.0</strong></span>
+      <span class="release-chip">VS Code: <strong>^1.85.0</strong></span>
+      <span class="release-chip">PCF TypeScript: <strong>5.8.3</strong></span>
+      <span class="release-chip">Broker target: <strong>.NET Framework net462</strong></span>
+      <span class="release-chip">PAC CLI: <strong>latest (tested 2.2.1)</strong></span>
+    </div>
+  </section>
+
   <!-- Progress -->
   <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
   <div class="step-strip" id="stepStrip"></div>
@@ -29,6 +40,25 @@
     <section class="step" id="s1">
       <h2>Welcome</h2>
       <p>This wizard guides you through setting up the Copilot Studio PCF control in Dynamics 365 — step by step.</p>
+      <div class="callout vsix-box">
+        <strong>Before Step 1: Install the VS Code extension (.vsix)</strong>
+        <ol>
+          <li>Download <strong>copilot-agent-pcf-setup-1.3.0.vsix</strong> from the GitHub Releases page (or your team shared folder).</li>
+          <li>Open <strong>VS Code</strong> on your machine.</li>
+          <li>Go to <strong>Extensions</strong> (left sidebar) → click <strong>...</strong> (top-right) → <strong>Install from VSIX...</strong>.</li>
+          <li>Select the downloaded <strong>.vsix</strong> file and click <strong>Install</strong>.</li>
+          <li>Press <strong>Ctrl+Shift+P</strong> and run <strong>Copilot PCF: Open Setup Wizard</strong>.</li>
+        </ol>
+      </div>
+      <div class="callout blend-box">
+        <strong>Recommended: Blended Mode (easiest)</strong>
+        <p>Use this web wizard as your checklist and run each action in the <strong>VS Code Setup Wizard</strong> so users never need to type PowerShell manually.</p>
+        <ol>
+          <li>Open VS Code → <strong>Ctrl+Shift+P</strong> → <strong>Copilot PCF: Open Setup Wizard</strong></li>
+          <li>Keep this page open and follow each step's <strong>In VS Code do this</strong> box.</li>
+          <li>In Deploy, click <strong>One-Click Install + Verify</strong> for the fastest non-technical setup path.</li>
+        </ol>
+      </div>
       <div class="callout">
         <strong>What you will complete:</strong>
         <ol>
@@ -47,6 +77,9 @@
     <section class="step hidden" id="s2">
       <h2>Prerequisites</h2>
       <p>Install the following tools before continuing. Click each link to go to the download page.</p>
+      <div class="callout vscode-step">
+        <strong>In VS Code do this:</strong> Go to <strong>Step 2 — Prerequisites</strong> and click <strong>Run Check</strong>.
+      </div>
 
       <div class="prereq-list">
         <div class="prereq-item">
@@ -62,8 +95,8 @@
         <div class="prereq-item">
           <span class="prereq-num">2</span>
           <div>
-            <strong>.NET SDK (v6+)</strong>
-            <span class="tag">Required for broker plugin</span><br/>
+            <strong>.NET SDK (v6+, tested with 8.x)</strong>
+            <span class="tag">Builds broker project targeting net462</span><br/>
             <a href="https://dotnet.microsoft.com/download" target="_blank" rel="noreferrer">dotnet.microsoft.com →</a>
             <div class="cmd-label">Verify install:</div>
             <div class="cmd-box" data-copy="dotnet --version">dotnet --version</div>
@@ -100,6 +133,13 @@
     <section class="step hidden" id="s3">
       <h2>Clone Repository &amp; Build</h2>
       <p>Run these commands in PowerShell to get the workspace and build both artifacts.</p>
+      <div class="callout vscode-step">
+        <strong>In VS Code do this:</strong>
+        <ol>
+          <li>Step 0 — Get Files → click <strong>Get Files</strong> (or open existing folder)</li>
+          <li>Step 3 — Build → click <strong>Build PCF</strong> (plugin build auto-runs next)</li>
+        </ol>
+      </div>
 
       <div class="cmd-label">1 — Clone the repository</div>
       <div class="cmd-box" data-copy="git clone https://github.com/your-org/CopilotStudioPCF.git&#10;cd CopilotStudioPCF">git clone https://github.com/your-org/CopilotStudioPCF.git
@@ -123,6 +163,9 @@ cd CopilotStudioPCF</div>
     <section class="step hidden" id="s4">
       <h2>Connect to Dataverse Environment</h2>
       <p>Authenticate the Power Platform CLI against your Dynamics 365 environment.</p>
+      <div class="callout vscode-step">
+        <strong>In VS Code do this:</strong> Go to <strong>Step 5 — Connect to Dynamics 365</strong>, paste the environment URL, then click <strong>Connect</strong>.
+      </div>
 
       <div class="cmd-label">1 — Create an auth profile</div>
       <div class="cmd-box" data-copy="pac auth create --url https://yourorg.crm.dynamics.com">pac auth create --url https://yourorg.crm.dynamics.com</div>
@@ -142,6 +185,10 @@ cd CopilotStudioPCF</div>
     <section class="step hidden" id="s5">
       <h2>Import Managed Solution</h2>
       <p>Import the pre-packaged managed solution that contains the PCF control and Custom APIs. <strong>Skip this step if deploying manually.</strong></p>
+      <div class="callout vscode-step">
+        <strong>In VS Code do this:</strong> Go to <strong>Step 6 — Deploy</strong> and start with <strong>One-Click Install + Verify</strong>.
+        If needed, use <strong>Auto-Fix InvokeAgent Setup</strong> or <strong>Option B — Import Solution ZIP</strong>.
+      </div>
 
       <div class="cmd-label">Import command</div>
       <div class="cmd-box" data-copy="pac solution import --path .\ManagedSolution.zip --async">pac solution import --path .\ManagedSolution.zip --async</div>
@@ -157,7 +204,11 @@ cd CopilotStudioPCF</div>
     <!-- ── 6 Agent Config ────────────────────────────────── -->
     <section class="step hidden" id="s6">
       <h2>Agent Configuration</h2>
-      <p>Fill in your Copilot Studio agent details. This generates the <code>AgentConfigJson</code> value you paste into the PCF control property on the form.</p>
+      <p>Fill in Copilot Studio details only. This generates <code>AgentConfigJson</code> and no-auth plugin config templates.</p>
+      <div class="callout vscode-step">
+        <strong>In VS Code do this:</strong> Go to <strong>Step 7 — Configure Agent</strong> and click <strong>Generate</strong>.
+        <br/>Get the runtime value from Copilot Studio <strong>Channels → Web app → Microsoft 365 Agents SDK → Connection string</strong>.
+      </div>
 
       <div class="field-grid">
         <div class="fld">
@@ -178,24 +229,44 @@ cd CopilotStudioPCF</div>
         </div>
         <div class="fld">
           <label>Copilot Runtime URL</label>
-          <input id="cfgRuntimeUrl" type="text" placeholder="https://your-runtime-endpoint.azurewebsites.net" />
+          <input id="cfgRuntimeUrl" type="text" placeholder="https://...environment.api.powerplatform.com" />
         </div>
         <div class="fld">
-          <label>Run Button Text</label>
-          <input id="cfgBtnText" type="text" placeholder="Run Copilot Agent" />
+          <label>Allowed Update Columns</label>
+          <input id="cfgAllowedCols" type="text" value="description,new_nextstep,new_priority" />
         </div>
       </div>
 
-      <button class="btn btn-primary" id="btnGenConfig">Generate Config JSON</button>
+      <div class="callout" style="margin-top:10px">
+        <strong>No-auth mode:</strong> Tenant ID, Client ID, and Client Secret are not required for this setup.
+      </div>
+
+      <div class="callout" style="margin-top:10px">
+        <strong>Copilot Studio readiness checklist:</strong>
+        <ul>
+          <li>Agent is <strong>Published</strong> and responds in Copilot Studio Test pane.</li>
+          <li><strong>Channels → Web app</strong> is enabled.</li>
+          <li>Microsoft 365 Agents SDK <strong>Connection string</strong> is copied.</li>
+          <li>At least one scenario prompt works for your form context.</li>
+        </ul>
+      </div>
+
+      <button class="btn btn-primary" id="btnGenConfig">Generate Config Templates</button>
 
       <div id="configOut" class="hidden" style="margin-top:16px">
-        <div class="cmd-label">AgentConfigJson (paste into the PCF property on the form):</div>
+        <div class="cmd-label">1) AgentConfigJson (paste into the PCF property on the form):</div>
         <pre class="code-block" id="configPre"></pre>
-        <button class="btn btn-ghost" id="btnCopyConfig">Copy JSON</button>
-        <div id="copiedMsg" class="copy-msg hidden">Copied!</div>
+        <button class="btn btn-ghost" id="btnCopyConfig">Copy AgentConfigJson</button>
+        <div id="copiedAgentMsg" class="copy-msg hidden">Copied!</div>
+
+        <div class="cmd-label" style="margin-top:12px">2) Plugin Step Unsecure Configuration (InvokeAgent step):</div>
+        <pre class="code-block" id="unsecurePre"></pre>
+        <button class="btn btn-ghost" id="btnCopyUnsecure">Copy Unsecure Config</button>
+        <div id="copiedUnsecureMsg" class="copy-msg hidden">Copied!</div>
 
         <div class="callout callout-tip" style="margin-top:12px">
-          In the form designer, select the <strong>CopilotAgentControl</strong> PCF, open its properties and paste this JSON into <strong>AgentConfigJson</strong>.
+          In Dataverse plugin registration, set Unsecure configuration on the <strong>new_InvokeAgent</strong> plugin step.
+          In the form designer, paste <strong>AgentConfigJson</strong> into the CopilotAgentControl property.
         </div>
       </div>
     </section>
@@ -219,18 +290,19 @@ cd CopilotStudioPCF</div>
 
       <div class="inst-list">
         <div class="inst-item"><span class="inst-num">1</span> Open <strong>Power Apps maker portal</strong> → your app → target table → <strong>Forms</strong>.</div>
-        <div class="inst-item"><span class="inst-num">2</span> Open the form, click <strong>+ Component</strong> in the left panel.</div>
-        <div class="inst-item"><span class="inst-num">3</span> Search for <strong>CopilotAgentControl</strong> and add it to a section.</div>
-        <div class="inst-item"><span class="inst-num">4</span> Select the control and open <strong>Properties</strong>.</div>
+        <div class="inst-item"><span class="inst-num">2</span> Open the form and add or select a <strong>Single line of text</strong> field.</div>
+        <div class="inst-item"><span class="inst-num">3</span> For that field, open <strong>Components</strong> and choose <strong>Copilot Agent Control</strong>.</div>
+        <div class="inst-item"><span class="inst-num">4</span> Select the field component and open <strong>Properties</strong>.</div>
         <div class="inst-item"><span class="inst-num">5</span> Set the following values:</div>
       </div>
 
       <table class="prop-table">
         <thead><tr><th>Property</th><th>Value</th></tr></thead>
         <tbody>
+          <tr><td>BoundValue</td><td>Bind to your selected single-line text column</td></tr>
           <tr><td>InvokeApiName</td><td><code>new_InvokeAgent</code></td></tr>
           <tr><td>ActionApiName</td><td><code>new_RunAgentAction</code></td></tr>
-          <tr><td>RunButtonText</td><td>Run Copilot Agent (or custom)</td></tr>
+          <tr><td>PlaceholderText</td><td>Ask me anything… (or custom)</td></tr>
           <tr><td>AgentConfigJson</td><td>Paste JSON from Step 5</td></tr>
         </tbody>
       </table>

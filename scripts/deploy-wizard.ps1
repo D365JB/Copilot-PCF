@@ -89,6 +89,9 @@ try {
     Write-Title "Deploying Wizard Files"
     Write-Info "Deploying from: $WizardDir"
     swa deploy $WizardDir --deployment-token $token --env production
+    if ($LASTEXITCODE -ne 0) {
+        throw "swa deploy failed with exit code $LASTEXITCODE"
+    }
     Write-Ok "Deployment complete"
 
     # ── 8. Print URL ────────────────────────────────────────────

@@ -6,6 +6,26 @@
 
 Use the hosted wizard above for step-by-step install instructions with copy-paste commands and an interactive config generator. No local tools required to view it.
 
+### Wizard deployment options (important)
+
+- **One-Click Install + Verify**: easiest path for non-technical users; runs build/import/fix/verify in one action.
+- **Option A — Quick Push**: deploys PCF control only.
+- **Option B — Full Install (Build + Import)**: builds and imports managed solution ZIP for PCF + plugin + Custom APIs.
+
+For first-time org setup, use **Option B**.
+
+The VS Code wizard now includes **Verify InvokeAgent Setup** in Deploy, which automatically checks Dataverse for:
+- `new_InvokeAgent` and `new_RunAgentAction` Custom APIs
+- plugin steps bound to both messages
+
+After deployment, add/select a **Single line of text** field in your model-driven form, then set that field's component to **Copilot Agent Control**.
+
+### Copilot Studio values source
+
+- In Copilot Studio: **Channels** → **Web app** → **Microsoft 365 Agents SDK**.
+- Copy **Connection string** into Dataverse plugin unsecure config as `CopilotRuntimeUrl`.
+- For `AgentConfigJson`, enter your team-defined `agentKey`, `displayName`, and `scenario`.
+
 ---
 
 This project provides a generic PCF control for Dynamics 365 model-driven forms.
@@ -27,9 +47,10 @@ Allow makers/developers to plug different Copilot Studio agents into the same co
 
 ## Control properties (in form designer)
 
+- `BoundValue` (required host binding): bind to the selected single-line text field
 - `InvokeApiName` (optional): default `new_InvokeAgent`
 - `ActionApiName` (optional): default `new_RunAgentAction`
-- `RunButtonText` (optional): button label
+- `PlaceholderText` (optional): chat input placeholder
 - `FallbackRecordId` (optional): fallback record id when page context is unavailable
 - `AgentConfigJson` (recommended): JSON to identify agent and behavior
 
@@ -100,6 +121,10 @@ The reusable broker project is in `DataverseAgentBroker/`.
 For an exact one-pass admin registration sequence, use:
 
 - `DataverseAgentBroker/REGISTRATION-CHECKLIST.md`
+
+If verification reports missing items, either:
+- import a managed solution that includes plugin assembly + Custom APIs + steps, or
+- complete the checklist manually in Plugin Registration Tool.
 
 ### Build plugin assembly
 

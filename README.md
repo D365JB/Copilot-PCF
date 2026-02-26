@@ -36,9 +36,22 @@ Dynamics 365 Form
 
 ### Option 1 — VS Code Wizard (recommended)
 
-1. Install the setup extension from the VSIX in [Releases](https://github.com/D365JB/Copilot-PCF/releases).
-2. In VS Code: `Ctrl+Shift+P` → **Copilot PCF: Open Setup Wizard**
-3. Follow the wizard — it clones, installs tools, configures, builds, and deploys for you.
+1. Download `copilot-agent-pcf-setup-1.3.0.vsix` from [Releases](https://github.com/D365JB/Copilot-PCF/releases).
+2. In VS Code open **Extensions** → **...** (top-right) → **Install from VSIX...**.
+3. Select the downloaded `.vsix` file and click **Install**.
+4. In VS Code: `Ctrl+Shift+P` → **Copilot PCF: Open Setup Wizard**
+3. Follow the wizard deployment choice:
+  - **One-Click Install + Verify**: recommended for non-technical users; builds, imports/fixes, and verifies automatically.
+  - **Option A — Quick Push**: deploys PCF control only (UI testing path).
+  - **Option B — Full Install (Build + Import)**: builds and imports a managed solution ZIP (PCF + plugin + Custom APIs).
+4. In **Deploy**, run **Verify InvokeAgent Setup** to automatically confirm required Custom APIs and plugin steps exist.
+5. If verification fails, run **Auto-Fix InvokeAgent Setup** to auto-import a managed solution (local file or latest release asset) and re-check.
+
+### Option 1.5 — Blended onboarding (best for non-PowerShell users)
+
+1. Open the hosted guide: `https://nice-hill-0e448960f.4.azurestaticapps.net/`
+2. Use it as a checklist for values/sources.
+3. Execute actions in the VS Code wizard buttons (build/connect/deploy) — no manual PowerShell required.
 
 ### Option 2 — Manual
 
@@ -69,16 +82,22 @@ dotnet build
 #   new_RunAgentAction → RunAgentActionPlugin
 ```
 
+> `pac pcf push` does **not** deploy the Dataverse plugin assembly or Custom APIs.
+> Use managed solution import (or manual registration) for full install.
+
+After deployment, open your model-driven form, add/select a **Single line of text** field, then assign **Copilot Agent Control** as the field component.
+
 ---
 
 ## PCF control properties
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
+| `BoundValue` | string | — | Bound single-line text field used to host the control in model-driven forms |
 | `AgentConfigJson` | string | — | JSON identifying the agent and scenario (see below) |
 | `InvokeApiName` | string | `new_InvokeAgent` | Dataverse Custom API name for invoking the agent |
 | `ActionApiName` | string | `new_RunAgentAction` | Dataverse Custom API name for executing suggested actions |
-| `PlaceholderText` | string | `Ask me anything…` | Placeholder shown in the chat input box |
+| `PlaceholderText` | string | `Ask a question...` | Placeholder shown in the chat input box |
 | `FallbackRecordId` | string | — | Record ID to use when page context is unavailable |
 
 ### `AgentConfigJson` example
@@ -123,6 +142,26 @@ dotnet build
 ## Configuration
 
 Copy `DataverseAgentBroker/config/agent-config.generated.json` and fill in your Copilot Studio endpoint details. The setup wizard generates this file for you automatically.
+
+### Where to get values from Copilot Studio
+
+- Open your agent in Copilot Studio.
+- Go to **Channels** → **Web app** → **Microsoft 365 Agents SDK**.
+- Copy the **Connection string** and set it as plugin unsecure config `CopilotRuntimeUrl`.
+- In `AgentConfigJson`, use:
+  - `agentKey`: your own routing alias (not copied from Copilot Studio UI)
+  - `displayName`: button label shown in the form
+  - `scenario`: context/topic label your broker expects
+
+### Copilot Studio readiness checklist
+
+Before running the wizard deploy steps, confirm in Copilot Studio:
+
+- Agent is **Published** and opens normally in Test pane.
+- **Channels → Web app** is enabled.
+- **Microsoft 365 Agents SDK** connection string is available and copied.
+- Agent can answer at least one sample prompt for your scenario.
+- (If you also build direct Agent API PCFs) event trigger names are configured to match your `context.copilot.executeEvent(...)` event names.
 
 ---
 

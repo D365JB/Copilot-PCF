@@ -153,6 +153,32 @@ label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spa
 .text-input:focus { border-color: var(--accent); }
 .field-hint { font-size: 11px; color: var(--muted); line-height: 1.4; }
 
+.checklist-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 10px 12px;
+}
+
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.check-item input[type="checkbox"] {
+  margin-top: 2px;
+}
+
+.check-label {
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--fg);
+}
+
 /* Config result */
 .config-result {
   margin-top: 12px; background: var(--card);
@@ -319,6 +345,7 @@ a { color: var(--link); }
 }
 .extract-status.hidden   { display: none; }
 .extract-status.is-loading { color: #0078d4; }
+.extract-status.is-warn    { color: var(--warn); }
 .extract-status.is-error   { color: #a80000; }
 .extract-status.is-ok      { color: #107c10; }
 
@@ -383,7 +410,7 @@ a { color: var(--link); }
   background: #fff;
   color: var(--prev-accent);
   border: 1px solid var(--prev-accent);
-  border-radius: 12px;
+  border-radius: var(--prev-radius);
   font-size: 11px; font-weight: 600; cursor: default;
 }
 .prev-input-row {
@@ -396,13 +423,13 @@ a { color: var(--link); }
   flex: 1;
   padding: 5px 10px;
   border: 1px solid #c8c6c4;
-  border-radius: 14px;
+  border-radius: var(--prev-radius);
   font-size: 12px; color: #a19f9d;
   background: #fff;
 }
 .prev-send-btn {
   width: 28px; height: 28px;
-  border-radius: 50%;
+  border-radius: var(--prev-radius);
   background: var(--prev-accent);
   color: #fff;
   border: none;

@@ -20,6 +20,40 @@ body{
 .hdr-title{font-size:18px;font-weight:600}
 .hdr-sub{font-size:12px;opacity:.8;margin-top:2px}
 
+.release-strip{
+  background:linear-gradient(90deg,#f8fbff 0%,#f3f9fd 100%);
+  border-bottom:1px solid #d0e7fb;
+  padding:10px 18px;
+  display:flex;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+.release-title{
+  font-size:12px;
+  font-weight:700;
+  color:#004578;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+
+.release-chips{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+
+.release-chip{
+  background:#deecf9;
+  color:#004578;
+  border:1px solid #c7e0f4;
+  border-radius:999px;
+  padding:4px 10px;
+  font-size:11px;
+  line-height:1.2;
+}
+
 /* Progress */
 .prog-bar{height:4px;background:#e0e0e0}
 .prog-fill{height:100%;background:#0078d4;transition:width .35s ease}
@@ -63,6 +97,24 @@ body{
 .callout ol,.callout ul{margin:8px 0 0 18px}
 .callout li{margin:4px 0;line-height:1.6}
 .callout-tip{background:#f0f9f0;border-color:#107c10;color:#107c10}
+
+.blend-box{
+  background:#fff4ce;
+  border-left-color:#ffb900;
+  color:#323130;
+}
+
+.vscode-step{
+  background:#deecf9;
+  border-left-color:#0078d4;
+  color:#004578;
+}
+
+.vsix-box{
+  background:#f3f2f1;
+  border-left-color:#605e5c;
+  color:#323130;
+}
 
 /* Commands */
 .cmd-label{font-size:12px;font-weight:600;color:#605e5c;margin:14px 0 4px}

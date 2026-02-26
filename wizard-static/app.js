@@ -19,14 +19,13 @@
     "Add input params to new_InvokeAgent: RecordId, EntityLogicalName, AgentKey, Scenario, Locale, AgentConfigJson (all String)",
     "Add output param to new_InvokeAgent: ResultJson (String)",
     "Register plugin step for new_InvokeAgent → class: InvokeAgentPlugin, stage: 30, mode: Sync, run as: Calling User",
-    "Set Unsecure Config on new_InvokeAgent step: CopilotRuntimeUrl, CopilotScope, AllowedUpdateColumns",
-    "Set Secure Config on new_InvokeAgent step: TenantId, ClientId, ClientSecret",
+    "Set Unsecure Config on new_InvokeAgent step: CopilotRuntimeUrl, AllowedUpdateColumns",
     "Create Custom API: new_RunAgentAction — Unbound Action, Is Private: false",
     "Add input params to new_RunAgentAction: RecordId, ActionId, ActionPayloadJson, AgentKey (all String)",
     "Add output param to new_RunAgentAction: ResultJson (String)",
     "Register plugin step for new_RunAgentAction → class: RunAgentActionPlugin, stage: 30, mode: Sync, run as: Calling User",
     "Set Unsecure Config on new_RunAgentAction step: AllowedUpdateColumns",
-    "Set Secure Config on new_RunAgentAction step: TenantId, ClientId, ClientSecret",
+    "Secure config is optional for no-auth channel usage",
     "Publish all customizations",
   ];
 
@@ -39,7 +38,7 @@
     "new_InvokeAgent Custom API exists in target environment",
     "new_RunAgentAction Custom API exists in target environment",
     "Both plugin steps are Active in Plugin Registration Tool",
-    "CopilotAgentControl PCF is visible on target form",
+    "Copilot Agent Control appears under Components for a Single line of text field",
     "AgentConfigJson property is set on the control",
     "Clicking Run Copilot Agent returns a summary response",
     "At least one suggested action executes without error",
@@ -97,23 +96,41 @@
 
   // ── Agent config generator ──────────────────────────────
   document.getElementById("btnGenConfig").addEventListener("click", () => {
-    const config = {
+    const agentConfig = {
       agentKey:      val("cfgAgentKey")  || "my-agent-v1",
       scenario:      val("cfgScenario")  || "FormAssist",
       invokeApiName: val("cfgInvokeApi") || "new_InvokeAgent",
       actionApiName: val("cfgActionApi") || "new_RunAgentAction",
-      copilotRuntimeUrl: val("cfgRuntimeUrl") || "",
-      runButtonText: val("cfgBtnText")   || "Run Copilot Agent",
     };
-    const json = JSON.stringify(config, null, 2);
-    document.getElementById("configPre").textContent = json;
+
+    const allowedCols = (val("cfgAllowedCols") || "")
+      .split(",")
+      .map((x) => x.trim())
+      .filter((x) => x.length > 0);
+
+    const unsecureConfig = {
+      CopilotRuntimeUrl: val("cfgRuntimeUrl") || "",
+      AllowedUpdateColumns: allowedCols.length > 0 ? allowedCols : ["description", "new_nextstep", "new_priority"],
+    };
+
+    document.getElementById("configPre").textContent = JSON.stringify(agentConfig, null, 2);
+    document.getElementById("unsecurePre").textContent = JSON.stringify(unsecureConfig, null, 2);
     document.getElementById("configOut").classList.remove("hidden");
   });
 
   document.getElementById("btnCopyConfig").addEventListener("click", () => {
     const txt = document.getElementById("configPre").textContent;
     navigator.clipboard.writeText(txt).then(() => {
-      const msg = document.getElementById("copiedMsg");
+      const msg = document.getElementById("copiedAgentMsg");
+      msg.classList.remove("hidden");
+      setTimeout(() => msg.classList.add("hidden"), 1800);
+    });
+  });
+
+  document.getElementById("btnCopyUnsecure").addEventListener("click", () => {
+    const txt = document.getElementById("unsecurePre").textContent;
+    navigator.clipboard.writeText(txt).then(() => {
+      const msg = document.getElementById("copiedUnsecureMsg");
       msg.classList.remove("hidden");
       setTimeout(() => msg.classList.add("hidden"), 1800);
     });

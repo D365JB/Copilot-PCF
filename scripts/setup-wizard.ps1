@@ -69,7 +69,11 @@ function Invoke-StepCommand {
     )
 
     Write-Step $Label
+    $global:LASTEXITCODE = 0
     & $Command
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Label failed with exit code $LASTEXITCODE"
+    }
     Write-Ok "$Label completed"
 }
 
@@ -178,6 +182,43 @@ function Run-AgentConfigSetup {
     Write-Info "Paste this JSON into the PCF property 'AgentConfigJson' on your model-driven form."
 }
 
+function Run-RegistrationHealthCheck {
+    Write-Title "InvokeAgent Registration Check"
+
+    $targetUrl = Get-InputOrPrompt -Value $EnvironmentUrl -Prompt "Dataverse environment URL for verification" -DefaultValue ""
+    if ([string]::IsNullOrWhiteSpace($targetUrl)) {
+        Write-Warn "No environment URL provided. Skipping registration check."
+        return
+    }
+
+    Invoke-StepCommand "Ensure PAC auth profile for verification environment" {
+        pac auth create --url $targetUrl | Out-String | Write-Host
+    }
+
+    $apiFetch = '<fetch><entity name="customapi"><attribute name="uniquename"/><filter><condition attribute="uniquename" operator="in"><value>new_InvokeAgent</value><value>new_RunAgentAction</value></condition></filter></entity></fetch>'
+    $stepFetch = '<fetch><entity name="sdkmessageprocessingstep"><attribute name="name"/><link-entity name="sdkmessage" from="sdkmessageid" to="sdkmessageid" alias="msg"><attribute name="name" alias="messagename"/><filter><condition attribute="name" operator="in"><value>new_InvokeAgent</value><value>new_RunAgentAction</value></condition></filter></link-entity></entity></fetch>'
+
+    Write-Step "Check Custom APIs"
+    $apiOut = (pac org fetch --xml $apiFetch | Out-String)
+    $hasInvokeApi = $apiOut -match 'new_InvokeAgent'
+    $hasActionApi = $apiOut -match 'new_RunAgentAction'
+    if ($hasInvokeApi) { Write-Ok "Custom API present: new_InvokeAgent" } else { Write-Warn "Missing Custom API: new_InvokeAgent" }
+    if ($hasActionApi) { Write-Ok "Custom API present: new_RunAgentAction" } else { Write-Warn "Missing Custom API: new_RunAgentAction" }
+
+    Write-Step "Check plugin steps"
+    $stepOut = (pac org fetch --xml $stepFetch | Out-String)
+    $hasInvokeStep = $stepOut -match 'new_InvokeAgent'
+    $hasActionStep = $stepOut -match 'new_RunAgentAction'
+    if ($hasInvokeStep) { Write-Ok "Plugin step present for new_InvokeAgent" } else { Write-Warn "Missing plugin step for new_InvokeAgent" }
+    if ($hasActionStep) { Write-Ok "Plugin step present for new_RunAgentAction" } else { Write-Warn "Missing plugin step for new_RunAgentAction" }
+
+    if ($hasInvokeApi -and $hasActionApi -and $hasInvokeStep -and $hasActionStep) {
+        Write-Ok "InvokeAgent registration check passed."
+    } else {
+        Write-Warn "InvokeAgent registration is incomplete. Use DataverseAgentBroker/REGISTRATION-CHECKLIST.md to add missing items."
+    }
+}
+
 function Run-ManualDataverseSteps {
     Write-Title "Dataverse Admin Steps"
     Write-Info "Complete Custom API and plugin step registration using:"
@@ -210,6 +251,10 @@ try {
 
     if (Confirm-Step -Prompt "Generate AgentConfigJson template now?" -DefaultYes) {
         Run-AgentConfigSetup
+    }
+
+    if (Confirm-Step -Prompt "Run InvokeAgent registration verification now?" -DefaultYes) {
+        Run-RegistrationHealthCheck
     }
 
     Run-ManualDataverseSteps

@@ -24,3 +24,6 @@
 
 # macos
 .DS_Store
+
+# VS Code extension wizard reopen sentinel (auto-deleted on activation)
+.copilot-pcf-wizard

@@ -2,6 +2,7 @@
 <manifest>
   <control namespace="Contoso.Copilot" constructor="CopilotAgentControl" version="1.0.0" display-name-key="CopilotAgentControl" description-key="CopilotAgentControl description" control-type="standard" >
     <external-service-usage enabled="false" />
+    <property name="BoundValue" display-name-key="BoundValue" description-key="Bound text field used to host the control on model-driven forms" of-type="SingleLine.Text" usage="bound" required="false" />
     <property name="InvokeApiName" display-name-key="InvokeApiName" description-key="Dataverse Custom API name used to invoke Copilot Studio agent" of-type="SingleLine.Text" usage="input" required="false" />
     <property name="ActionApiName" display-name-key="ActionApiName" description-key="Dataverse Custom API name used for suggested actions" of-type="SingleLine.Text" usage="input" required="false" />
     <property name="AgentConfigJson" display-name-key="AgentConfigJson" description-key="JSON config that identifies the Copilot Studio agent and options" of-type="Multiple" usage="input" required="false" />
