@@ -100,6 +100,50 @@
     color: #a80000;
 }
 
+/* ── Markdown bubble ─────────────────────────────────────────── */
+.copilot-bubble--md {
+    white-space: normal;
+}
+.copilot-bubble--md h1,
+.copilot-bubble--md h2,
+.copilot-bubble--md h3,
+.copilot-bubble--md h4 {
+    margin: 0 0 4px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #242424;
+}
+.copilot-bubble--md h1 { font-size: 17px; }
+.copilot-bubble--md h2 { font-size: 15px; }
+.copilot-bubble--md h3 { font-size: 14px; }
+.copilot-bubble--md h4 { font-size: 13px; }
+.copilot-bubble--md p {
+    margin: 4px 0;
+    line-height: 1.55;
+}
+.copilot-bubble--md ul {
+    margin: 4px 0;
+    padding-left: 18px;
+}
+.copilot-bubble--md li {
+    margin: 2px 0;
+    line-height: 1.5;
+}
+.copilot-bubble--md hr {
+    border: none;
+    border-top: 1px solid #e1dfdd;
+    margin: 8px 0;
+}
+.copilot-bubble--md code {
+    background: #e8e6e3;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-family: Consolas, monospace;
+}
+.copilot-bubble--md strong { font-weight: 700; }
+.copilot-bubble--md em { font-style: italic; }
+
 /* ── Typing indicator ───────────────────────────────────────── */
 .copilot-bubble--typing {
     display: flex;

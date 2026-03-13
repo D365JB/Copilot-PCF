@@ -18,13 +18,14 @@ interface AgentResponse {
 
 interface AgentConfig {
     agentKey?: string;
-    invokeApiName?: string;
-    actionApiName?: string;
-    scenario?: string;
+    directLineSecret?: string;
 }
 
-interface ExecuteCapableWebApi {
-    execute: (request: unknown) => Promise<{ json: () => Promise<unknown> }>;
+// Direct Line activity (subset)
+interface DirectLineActivity {
+    type: string;
+    from?: { id?: string };
+    text?: string;
 }
 
 // Minimal Adaptive Card types
@@ -46,7 +47,63 @@ export class CopilotAgentControl implements ComponentFramework.StandardControl<I
 
     /** Copilot Studio conversation ID — blank on first turn, then reused. */
     private conversationId = "";
+    private directLineToken = "";
+    private watermark = "";
     private isSending = false;
+
+    private getInputRaw(name: keyof IInputs): string {
+        const p = (this.context.parameters as unknown as Record<string, { raw?: unknown } | undefined>)[name as string];
+        if (!p || p.raw === undefined || p.raw === null) return "";
+        return String(p.raw);
+    }
+
+    private getErrorMessage(err: unknown): string {
+        if (err instanceof Error && err.message) {
+            return err.message;
+        }
+
+        if (typeof err === "string") {
+            return err;
+        }
+
+        if (err && typeof err === "object") {
+            const anyErr = err as {
+                message?: unknown;
+                error?: { message?: unknown; innererror?: { message?: unknown } };
+                responseText?: unknown;
+                statusText?: unknown;
+            };
+
+            if (typeof anyErr.message === "string" && anyErr.message.trim().length > 0) {
+                return anyErr.message;
+            }
+
+            if (typeof anyErr.error?.message === "string" && anyErr.error.message.trim().length > 0) {
+                return anyErr.error.message;
+            }
+
+            if (typeof anyErr.error?.innererror?.message === "string" && anyErr.error.innererror.message.trim().length > 0) {
+                return anyErr.error.innererror.message;
+            }
+
+            if (typeof anyErr.responseText === "string" && anyErr.responseText.trim().length > 0) {
+                try {
+                    const parsed = JSON.parse(anyErr.responseText) as { error?: { message?: string } };
+                    if (parsed.error?.message) {
+                        return parsed.error.message;
+                    }
+                } catch {
+                    return anyErr.responseText;
+                }
+            }
+
+            if (typeof anyErr.statusText === "string" && anyErr.statusText.trim().length > 0) {
+                return anyErr.statusText;
+            }
+        }
+
+        return "Unknown error while calling agent.";
+    }
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
 
@@ -104,8 +161,12 @@ export class CopilotAgentControl implements ComponentFramework.StandardControl<I
         root.appendChild(inputRow);
         this.container.appendChild(root);
 
-        // Auto-start: analyze the current record context
-        void this.callAgent("", true);
+        // Show bot greeting locally — no backend call needed
+        const config = this.getAgentConfig();
+        const greeting = config.agentKey
+            ? `Hello, I'm ${config.agentKey}. How can I help?`
+            : "Hello, I'm your Copilot agent. How can I help?";
+        this.appendAgentMessage({ summary: greeting });
     }
 
     public updateView(context: ComponentFramework.Context<IInputs>): void {
@@ -128,9 +189,9 @@ export class CopilotAgentControl implements ComponentFramework.StandardControl<I
         await this.callAgent(text, false);
     }
 
-    // ── Call the Dataverse Custom API ────────────────────────────────────────
+    // ── Direct Line: call the bot directly from the PCF ──────────────────────
 
-    private async callAgent(userMessage: string, isInitial: boolean): Promise<void> {
+    private async callAgent(userMessage: string, _isInitial: boolean): Promise<void> {
         this.isSending = true;
         this.sendBtn.disabled = true;
         this.inputEl.disabled = true;
@@ -138,60 +199,20 @@ export class CopilotAgentControl implements ComponentFramework.StandardControl<I
         const typingEl = this.appendTypingIndicator();
 
         try {
-            const recordId = this.getRecordId();
-            if (!recordId) throw new Error("No record ID found in the page context.");
+            await this.ensureConversation();
 
-            const config = this.getAgentConfig();
-            const operationName =
-                this.context.parameters.InvokeApiName.raw ||
-                config.invokeApiName ||
-                "new_InvokeAgent";
+            if (userMessage) {
+                await this.sendActivity(userMessage);
+            }
 
-            const request = {
-                RecordId:          recordId,
-                EntityLogicalName: this.getEntityLogicalName(),
-                AgentKey:          config.agentKey || "",
-                Scenario:          config.scenario || (isInitial ? "context-summary" : "chat"),
-                Locale:            this.context.userSettings.languageId.toString(),
-                AgentConfigJson:   this.context.parameters.AgentConfigJson.raw || "",
-                UserMessage:       userMessage,
-                ConversationId:    this.conversationId,
-                getMetadata: () => ({
-                    boundParameter: null,
-                    operationType:  0,
-                    operationName,
-                    parameterTypes: {
-                        RecordId:          { typeName: "Edm.String", structuralProperty: 1 },
-                        EntityLogicalName: { typeName: "Edm.String", structuralProperty: 1 },
-                        AgentKey:          { typeName: "Edm.String", structuralProperty: 1 },
-                        Scenario:          { typeName: "Edm.String", structuralProperty: 1 },
-                        Locale:            { typeName: "Edm.String", structuralProperty: 1 },
-                        AgentConfigJson:   { typeName: "Edm.String", structuralProperty: 1 },
-                        UserMessage:       { typeName: "Edm.String", structuralProperty: 1 },
-                        ConversationId:    { typeName: "Edm.String", structuralProperty: 1 }
-                    }
-                })
-            };
-
-            const api      = this.context.webAPI as unknown as ExecuteCapableWebApi;
-            const response = await api.execute(request);
-            const body     = (await response.json()) as AgentResponse & { ResultJson?: string; ConversationId?: string };
-
-            // ConversationId may arrive at the top-level output param OR inside ResultJson
-            if (body.ConversationId) this.conversationId = body.ConversationId;
-
-            const model: AgentResponse = body.ResultJson
-                ? (JSON.parse(body.ResultJson) as AgentResponse)
-                : body;
-
-            if (model.conversationId) this.conversationId = model.conversationId;
+            const reply = await this.pollForBotReply();
 
             typingEl.remove();
-            this.appendAgentMessage(model);
+            this.appendAgentMessage({ summary: reply });
 
         } catch (err) {
             typingEl.remove();
-            const msg = err instanceof Error ? err.message : String(err);
+            const msg = this.getErrorMessage(err);
             this.appendErrorBubble(msg);
         } finally {
             this.isSending = false;
@@ -199,6 +220,84 @@ export class CopilotAgentControl implements ComponentFramework.StandardControl<I
             this.inputEl.disabled = false;
             this.inputEl.focus();
         }
+    }
+
+    /** Start a Direct Line conversation (once per control lifetime). */
+    private async ensureConversation(): Promise<void> {
+        if (this.conversationId) return;
+
+        const config = this.getAgentConfig();
+        const secret = config.directLineSecret;
+        if (!secret) {
+            throw new Error("Direct Line secret not configured in AgentConfigJson.");
+        }
+
+        const res = await fetch(
+            "https://directline.botframework.com/v3/directline/conversations",
+            { method: "POST", headers: { Authorization: `Bearer ${secret}` } }
+        );
+        if (!res.ok) throw new Error(`Start conversation failed: ${res.status}`);
+
+        const data = (await res.json()) as { conversationId: string; token: string };
+        this.conversationId = data.conversationId;
+        this.directLineToken = data.token || secret;
+    }
+
+    /** Send a user message via Direct Line. */
+    private async sendActivity(text: string): Promise<void> {
+        const res = await fetch(
+            `https://directline.botframework.com/v3/directline/conversations/${this.conversationId}/activities`,
+            {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${this.directLineToken}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    type: "message",
+                    from: { id: "pcf-user" },
+                    text,
+                    channelData: {
+                        recordId: this.getRecordId(),
+                        entityLogicalName: this.getEntityLogicalName()
+                    }
+                })
+            }
+        );
+        if (!res.ok) throw new Error(`Send message failed: ${res.status}`);
+    }
+
+    /** Poll Direct Line until the bot replies (up to 2 minutes). */
+    private async pollForBotReply(): Promise<string> {
+        const maxAttempts = 120;
+        const intervalMs = 1000;
+
+        for (let i = 0; i < maxAttempts; i++) {
+            await new Promise<void>((resolve) => setTimeout(resolve, intervalMs));
+
+            const qs = this.watermark ? `?watermark=${this.watermark}` : "";
+            const res = await fetch(
+                `https://directline.botframework.com/v3/directline/conversations/${this.conversationId}/activities${qs}`,
+                { headers: { Authorization: `Bearer ${this.directLineToken}` } }
+            );
+            if (!res.ok) continue;
+
+            const data = (await res.json()) as {
+                watermark?: string;
+                activities?: DirectLineActivity[];
+            };
+            if (data.watermark) this.watermark = data.watermark;
+
+            const botMsgs = (data.activities || []).filter(
+                (a) => a.type === "message" && a.from?.id !== "pcf-user"
+            );
+
+            if (botMsgs.length > 0) {
+                return botMsgs[botMsgs.length - 1].text || "[No text in response]";
+            }
+        }
+
+        throw new Error("Agent did not respond within 2 minutes.");
     }
 
     // ── DOM builders ─────────────────────────────────────────────────────────
@@ -241,11 +340,11 @@ export class CopilotAgentControl implements ComponentFramework.StandardControl<I
         const content = document.createElement("div");
         content.className = "copilot-msg-content";
 
-        // Text bubble
+        // Text bubble with markdown rendering
         if (data.summary) {
             const bubble = document.createElement("div");
-            bubble.className = "copilot-bubble";
-            bubble.textContent = data.summary;
+            bubble.className = "copilot-bubble copilot-bubble--md";
+            bubble.innerHTML = this.markdownToHtml(data.summary);
             content.appendChild(bubble);
         }
 
@@ -401,7 +500,7 @@ export class CopilotAgentControl implements ComponentFramework.StandardControl<I
 
     private getRecordId(): string | null {
         const page = this.context as ComponentFramework.Context<IInputs> & { page?: { entityId?: string } };
-        return page.page?.entityId || this.context.parameters.FallbackRecordId.raw || null;
+        return page.page?.entityId || this.getInputRaw("FallbackRecordId") || null;
     }
 
     private getEntityLogicalName(): string {
@@ -410,13 +509,78 @@ export class CopilotAgentControl implements ComponentFramework.StandardControl<I
     }
 
     private getPlaceholder(): string {
-        return this.context?.parameters?.PlaceholderText?.raw || "Ask a question about this record…";
+        return this.getInputRaw("PlaceholderText") || "Ask a question about this record...";
     }
 
     private getAgentConfig(): AgentConfig {
-        const json = this.context.parameters.AgentConfigJson.raw;
+        const json = this.getInputRaw("AgentConfigJson");
         if (!json) return {};
         try { return JSON.parse(json) as AgentConfig; }
         catch { return {}; }
+    }
+
+    // ── Markdown → HTML (safe) ────────────────────────────────────────────
+
+    private markdownToHtml(md: string): string {
+        // 1. Escape HTML to prevent XSS
+        const esc = md
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+
+        // 2. Process line-by-line
+        const lines = esc.split("\n");
+        const out: string[] = [];
+        let inList = false;
+
+        for (const raw of lines) {
+            const line = raw.trimEnd();
+
+            // Horizontal rule
+            if (/^-{3,}$/.test(line.trim()) || /^\*{3,}$/.test(line.trim())) {
+                if (inList) { out.push("</ul>"); inList = false; }
+                out.push("<hr/>");
+                continue;
+            }
+
+            // Headers
+            const hMatch = line.match(/^(#{1,4})\s+(.*)/);
+            if (hMatch) {
+                if (inList) { out.push("</ul>"); inList = false; }
+                const level = hMatch[1].length;
+                out.push(`<h${level}>${this.inlineMarkdown(hMatch[2])}</h${level}>`);
+                continue;
+            }
+
+            // Unordered list item
+            const liMatch = line.match(/^\s*[-*]\s+(.*)/);
+            if (liMatch) {
+                if (!inList) { out.push("<ul>"); inList = true; }
+                out.push(`<li>${this.inlineMarkdown(liMatch[1])}</li>`);
+                continue;
+            }
+
+            // Close open list if line is not a list item
+            if (inList) { out.push("</ul>"); inList = false; }
+
+            // Blank line → skip (spacing handled by CSS)
+            if (line.trim() === "") {
+                continue;
+            }
+
+            // Regular paragraph
+            out.push(`<p>${this.inlineMarkdown(line)}</p>`);
+        }
+
+        if (inList) out.push("</ul>");
+        return out.join("");
+    }
+
+    private inlineMarkdown(text: string): string {
+        return text
+            .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")  // bold
+            .replace(/\*(.+?)\*/g, "<em>$1</em>")              // italic
+            .replace(/`(.+?)`/g, "<code>$1</code>");           // inline code
     }
 }

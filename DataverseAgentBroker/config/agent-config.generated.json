@@ -1,6 +1,0 @@
-﻿{
-    "agentKey":  "sales-coach-v1",
-    "scenario":  "OpportunityFormAssist",
-    "invokeApiName":  "new_InvokeAgent",
-    "actionApiName":  "new_RunAgentAction"
-}

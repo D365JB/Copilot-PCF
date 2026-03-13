@@ -1,7 +1,0 @@
-# Exclude all source & dev files — only ship compiled output and media
-src/**
-tsconfig.json
-.vscode/**
-node_modules/**
-*.vsix
-.vscodeignore

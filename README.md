@@ -1,83 +1,66 @@
 # Copilot Studio Agent PCF
 
-A reusable **Power Apps Component Framework (PCF) control** that embeds a Copilot Studio agent as a native chat interface inside any Dynamics 365 model-driven form — no code changes needed to swap agents.
-
----
-
-## What's included
-
-| Folder | Contents |
-|--------|----------|
-| `CopilotAgentControl/` | PCF control (TypeScript) — renders the in-form chat UI |
-| `DataverseAgentBroker/` | C# Dataverse plugin — brokers calls between the PCF and Copilot Studio |
-| `vscode-extension/` | VS Code setup wizard — guides you through the full deployment |
+A **Power Apps Component Framework (PCF) control** that embeds a Copilot Studio agent as a native chat interface inside any Dynamics 365 model-driven form. The control talks to your agent via **Direct Line** — no server-side plugins, Custom APIs, or middleware required.
 
 ---
 
 ## How it works
 
 ```
-Dynamics 365 Form
+Dynamics 365 Model-Driven Form
   └─ PCF Control (CopilotAgentControl)
-        └─ Dataverse Custom API (InvokeAgent)
-              └─ C# Plugin (DataverseAgentBroker)
-                    └─ Copilot Studio Runtime
+        └─ Direct Line API (browser → directline.botframework.com)
+              └─ Copilot Studio Agent
 ```
 
-1. The PCF control reads `AgentConfigJson` and optional API names from form properties.
-2. On load, the control opens a chat session and sends an initial context summary to the agent.
-3. Users type follow-up messages directly in the chat; the control maintains the conversation ID across turns.
-4. The C# broker plugin receives each call, forwards it to Copilot Studio, and returns the agent's response.
-5. The PCF renders agent replies as chat bubbles with optional quick-reply chips.
+1. The PCF reads `AgentConfigJson` from a form property to get the Direct Line secret.
+2. On first user message, the control creates a Direct Line conversation and reuses it for the session.
+3. Each message is sent as a Direct Line activity; the control polls for the bot reply.
+4. Replies render as formatted chat bubbles with markdown support, adaptive cards, and quick-reply chips.
 
 ---
 
-## Quick start (for new team members)
+## Project structure
 
-### Option 1 — VS Code Wizard (recommended)
+```
+CopilotAgentControl/     ← PCF control source (TypeScript + CSS)
+  ControlManifest.Input.xml
+  index.ts
+  styles.css
+CopilotStudioPCF.pcfproj ← MSBuild project for PCF
+package.json              ← npm dependencies
+tsconfig.json             ← TypeScript config
+```
 
-1. Download `copilot-agent-pcf-setup-1.3.0.vsix` from [Releases](https://github.com/D365JB/Copilot-PCF/releases).
-2. In VS Code open **Extensions** → **...** (top-right) → **Install from VSIX...**.
-3. Select the downloaded `.vsix` file and click **Install**.
-4. In VS Code: `Ctrl+Shift+P` → **Copilot PCF: Open Setup Wizard**
-3. Follow the wizard deployment choice:
-  - **One-Click Install + Verify**: recommended for non-technical users; builds, imports/fixes, and verifies automatically.
-  - **Option A — Quick Push**: deploys PCF control only (UI testing path).
-  - **Option B — Full Install (Build + Import)**: builds and imports a managed solution ZIP (PCF + plugin + Custom APIs).
-4. In **Deploy**, run **Verify InvokeAgent Setup** to automatically confirm required Custom APIs and plugin steps exist.
-5. If verification fails, run **Auto-Fix InvokeAgent Setup** to auto-import a managed solution (local file or latest release asset) and re-check.
+---
 
-### Option 1.5 — Blended onboarding (best for non-PowerShell users)
+## Prerequisites
 
-1. Open the hosted guide: `https://nice-hill-0e448960f.4.azurestaticapps.net/`
-2. Use it as a checklist for values/sources.
-3. Execute actions in the VS Code wizard buttons (build/connect/deploy) — no manual PowerShell required.
-
-### Option 2 — Manual
-
-**Prerequisites**
 - [Node.js 18+](https://nodejs.org)
 - [Power Platform CLI (`pac`)](https://learn.microsoft.com/en-us/power-platform/developer/cli/introduction)
-- [.NET Framework 4.6.2 SDK](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net462)
 - Git
+
+---
+
+## Quick start
 
 ```powershell
 # 1 — Clone
 git clone https://github.com/D365JB/Copilot-PCF.git
 cd Copilot-PCF
 
-# 2 — Build the PCF control
+# 2 — Install dependencies and build
 npm install
 npm run build
 
-# 3 — Push PCF to your Dataverse environment
+# 3 — Connect to your Dataverse environment
 pac auth create --url https://YOUR-ORG.crm.dynamics.com
-pac pcf push --publisher-prefix new
 
-# 4 — Build & deploy the broker plugin
-cd DataverseAgentBroker/src/Contoso.Copilot.Broker
-dotnet build
-# Register the DLL in Plugin Registration Tool, then create the Custom APIs:
+# 4 — Deploy the PCF control
+pac pcf push --publisher-prefix new
+```
+
+Then configure the control on your form — see [SETUP.md](SETUP.md) for the full step-by-step guide.
 #   new_InvokeAgent   →  InvokeAgentPlugin
 #   new_RunAgentAction → RunAgentActionPlugin
 ```
